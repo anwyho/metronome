@@ -57,6 +57,13 @@ each file does; this file is the rules an agent gets wrong.
 - **The precache is filled by hand, not `addAll`.** The install is
   all-or-nothing, so a partial cache strands the next cold launch with no way
   to notice from inside the worker — see the same section.
+- **`activate` deletes only caches that start with `cachePrefix`.** Never
+  widen it back to "every cache but mine": the origin can be shared with other
+  apps, and a page can own caches that must outlive a deploy. The prefix must
+  not be a prefix of any other cache name on the origin.
+- **A `passthrough` prefix gets no `respondWith`.** Do not "helpfully" cache it
+  in the runtime handler. The page owns those files, and a copy in the
+  build-keyed cache is deleted on the next deploy.
 - **Navigations are cache-first, never network-first.** A network-first
   fallback stalls for as long as the network is bad — see the same section.
 - **`tools/inline.mjs` runs before `tools/build.mjs`.** Injection changes

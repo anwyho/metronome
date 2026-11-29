@@ -52,6 +52,16 @@ offlineWorker({
 });
 ```
 
+Two options are optional. `shell` is the URL the document is precached under
+and defaults to `'./'` (see below for why it must stay the directory form).
+`passthrough` lists path prefixes, relative to the worker's scope, that the
+worker never answers — for files the page caches itself, such as a large model
+pack downloaded on demand:
+
+```js
+offlineWorker({ /* … */ cachePrefix: "yourapp-", passthrough: ["pack/"] });
+```
+
 `tools/build.mjs` writes that generated block into `dist/sw.js` by walking
 what actually landed in `dist/`, so the precache list cannot drift from the
 shipped files — see the root README for where that fits in the build. It keeps
@@ -65,6 +75,18 @@ source ships the same bytes and prompts nobody.
 that does not come back `ok` fails the whole install and leaves the cache
 empty. A cache that claims to be complete and is not strands the next cold
 launch offline, with no way to notice from inside the worker.
+
+**A deploy deletes only this app's old caches.** On activate, the worker
+deletes every cache whose name starts with `cachePrefix` other than its own.
+A cache with any other name is left alone: an origin can host several apps, and
+a page can keep caches of its own that must survive a deploy. So pick a prefix
+that is not a prefix of any other cache name on the origin — `"app-"` next to
+`"app-models-"` would delete the models.
+
+**A passthrough path never touches the worker.** The worker does not call
+`respondWith` for it, so the browser fetches it as if no worker were there, and
+no copy lands in the versioned cache (where the next deploy would delete it).
+Offline, a passthrough path works only if the page cached it itself.
 
 **Navigations are cache-first, never network-first.** A network that is up and
 crawling does not reject a fetch, it hangs — so a network-first shell with a

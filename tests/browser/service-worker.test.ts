@@ -99,6 +99,81 @@ describe("service worker", () => {
     }
   });
 
+  it("deletes only its own old caches when it activates", async () => {
+    const page = await h.page();
+    /* Any same-origin document that is not the shell: it reaches the cache
+       API without registering the worker first. */
+    await page.goto(h.server.url + "manifest.webmanifest");
+    await page.evaluate(async () => {
+      await caches.open("metronome-stale");
+      await caches.open("other-app-1");
+    });
+    assert.ok(await load(page), "the worker activated");
+
+    /* `active` is set as activation starts; the deletes finish inside it. */
+    await page.waitForFunction(
+      async () => !(await caches.keys()).includes("metronome-stale"),
+      { timeout: 10000 },
+    );
+    const keys = await page.evaluate(() => caches.keys());
+    assert.ok(
+      keys.includes("other-app-1"),
+      `a cache without the prefix survived activation (keys: ${keys.join(", ")})`,
+    );
+    assert.ok(keys.includes(CACHE), "the current cache survived activation");
+    await page.close();
+  });
+
+  it("never answers a passthrough path, and still caches the rest", async () => {
+    const sw = await (await fetch(h.server.url + "sw.js")).text();
+    const configured = sw.replace(
+      'cachePrefix: "metronome-",',
+      'cachePrefix: "metronome-",\n  passthrough: ["pack/"],',
+    );
+    assert.notEqual(configured, sw, "the test found the worker's config");
+    h.server.state.files.set("sw.js", configured);
+    h.server.state.files.set("pack/model.bin", "model");
+    h.server.state.files.set("extra/data.bin", "data");
+    try {
+      const page = await h.page();
+      assert.ok(await load(page), "the worker activated");
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller, {
+        timeout: 10000,
+      });
+
+      const fromWorker = new Map<string, boolean>();
+      page.on("response", (r) => {
+        fromWorker.set(new URL(r.url()).pathname, r.fromServiceWorker());
+      });
+      await page.evaluate(async () => {
+        await (await fetch("pack/model.bin")).text();
+        await (await fetch("extra/data.bin")).text();
+      });
+      /* The runtime handler stores a copy without awaiting it. */
+      await page.waitForFunction(
+        async (name) =>
+          !!(await (await caches.open(name)).match("extra/data.bin")),
+        { timeout: 10000 },
+        CACHE,
+      );
+      const packCached = await page.evaluate(
+        async (name) =>
+          !!(await (await caches.open(name)).match("pack/model.bin")),
+        CACHE,
+      );
+      assert.equal(packCached, false, "a passthrough path was cached");
+
+      const base = new URL(h.server.url).pathname;
+      assert.equal(fromWorker.get(base + "pack/model.bin"), false);
+      assert.equal(fromWorker.get(base + "extra/data.bin"), true);
+      await page.close();
+    } finally {
+      h.server.state.files.delete("sw.js");
+      h.server.state.files.delete("pack/model.bin");
+      h.server.state.files.delete("extra/data.bin");
+    }
+  });
+
   it("launches with no network at all", async () => {
     const page = await h.page();
     assert.ok(await load(page));

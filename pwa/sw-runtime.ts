@@ -30,8 +30,22 @@
 (self as unknown as ServiceWorkerGlobalScope).offlineWorker =
   function offlineWorker(config: OfflineWorkerConfig): void {
     const scope = self as unknown as ServiceWorkerGlobalScope;
-    const { version, build, precache, cachePrefix, shell = "./" } = config;
+    const {
+      version,
+      build,
+      precache,
+      cachePrefix,
+      shell = "./",
+      passthrough = [],
+    } = config;
     const CACHE = cachePrefix + build;
+
+    /* Path prefixes, relative to the worker's scope, that this worker never
+       answers. The page owns caching for them (a large model pack, say), so a
+       copy here would be a duplicate that the next deploy deletes. */
+    const passthroughPaths = passthrough.map(
+      (p) => new URL(p, scope.registration.scope).pathname,
+    );
 
     /* A response that followed a redirect carries a flag the browser refuses for
      a navigation, and nothing here wants the flag — only the bytes. Rebuilding
@@ -73,13 +87,19 @@
       );
     });
 
+    /* Only this worker's own old caches are deleted. The origin may host other
+       apps, and the page may keep caches of its own, so a cache without this
+       prefix is never ours to remove. The prefix must therefore not be a
+       prefix of any other cache name the origin uses. */
     scope.addEventListener("activate", (event) => {
       event.waitUntil(
         caches
           .keys()
           .then((keys) =>
             Promise.all(
-              keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)),
+              keys
+                .filter((k) => k.startsWith(cachePrefix) && k !== CACHE)
+                .map((k) => caches.delete(k)),
             ),
           )
           .then(() => scope.clients.claim()),
@@ -131,7 +151,9 @@
     scope.addEventListener("fetch", (event) => {
       const req = event.request;
       if (req.method !== "GET") return;
-      if (new URL(req.url).origin !== scope.location.origin) return;
+      const url = new URL(req.url);
+      if (url.origin !== scope.location.origin) return;
+      if (passthroughPaths.some((p) => url.pathname.startsWith(p))) return;
 
       /* Navigations are cache-first, never network-first. A network that is up
        and crawling does not reject a fetch, it hangs, so a network-first shell
