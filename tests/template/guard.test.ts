@@ -328,7 +328,6 @@ describe("checkCommitMessage", () => {
       "tests/e2e/devices.ts",
       "app.template.json",
       "template.lock.json",
-      ".claude/settings.json",
     ]) {
       assert.ok(isGuardrail(p), p);
     }

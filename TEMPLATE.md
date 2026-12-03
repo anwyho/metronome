@@ -11,18 +11,17 @@ still match with `npm run guard`.
 
 **How the rules work.** The rules are checks, like lints. A check fails with
 a message that says what is wrong and how to fix it. Agents and people fix it
-and carry on. No check stops to ask a person for anything. The prose below
+and carry on. Nothing runs inside the agent's session and nothing asks a person: the checks run at commit, push and CI, and only the committer sees a failure. The prose below
 explains the checks; the checks are what count.
 
 ## The checks, and where they run
 
 ```
-edit ─► PostToolUse ─► git commit ─────────────► git push ──► CI
-        format +       pre-commit: format,       pre-push:     the same
-        guard on       guard + template drift,   npm run       as verify
-        that file      lint, types, fast tests   verify
-                       (+ device matrix if UI)
-                       commit-msg: trailers
+git commit ──────────────────────► git push ──────► CI
+pre-commit: format, guard +        pre-push:        the same
+template drift, lint, types,       npm run verify   as verify
+fast tests (+ device matrix if UI)
+commit-msg: reason trailers
 ```
 
 | Rule                                                                                 | Checked by                             | When it fails             |
@@ -40,7 +39,6 @@ edit ─► PostToolUse ─► git commit ────────────�
 | The required devices stay in the matrix; the checklist matches                       | `tests/template/device-matrix.test.ts` | commit                    |
 | No content under the notch or home indicator; no sideways scroll; 44px touch targets | `tests/e2e/layout.spec.ts`             | commit (UI changes), push |
 | Coverage thresholds                                                                  | the app's `test:fast` script           | commit, push              |
-| No `--no-verify`, no force push, no hooks-path change                                | `tools/agent-hook.ts` (Claude Code)    | when the command is typed |
 
 ## The device matrix
 

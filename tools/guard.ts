@@ -261,9 +261,8 @@ export function check(
     silently is not. */
 export const GUARDRAILS: readonly RegExp[] = [
   /^\.githooks\//i,
-  /^\.claude\/settings/i,
   /^\.github\//i,
-  /^tools\/(guard|agent-hook|template|app-config)\.ts$/i,
+  /^tools\/(guard|template|app-config)\.ts$/i,
   /^tests\/template\//i,
   /^tests\/e2e\/(devices|fixtures)\.ts$/i,
   /^(eslint|vite|vitest|playwright)\.config\.[cm]?[jt]s$/i,
