@@ -2,7 +2,7 @@
    them and the engine. Replaces the state object with a new one on every
    change and tells its subscribers, so the UI can compare by identity. */
 
-import { installContext } from "../pwa/install.js";
+import { installGuide, readInstallEnv, type InstallGuide } from "./install.js";
 import type { AnchoredGrid } from "./timing.js";
 import type { Pattern } from "./pattern.js";
 import type { ShareState } from "./share.js";
@@ -27,8 +27,8 @@ export interface State extends ShareState {
   elapsed: string;
   bars: number;
   unsupported: boolean;
-  standalone: boolean;
-  touch: boolean;
+  /** Install steps for this platform; null when installed or nothing applies. */
+  install: InstallGuide | null;
   installDismissed: boolean;
 }
 
@@ -106,8 +106,7 @@ export function createStore({
     elapsed: "",
     bars: 0,
     unsupported: !supported,
-    standalone: false,
-    touch: true,
+    install: null,
     installDismissed: false,
   };
 
@@ -331,7 +330,7 @@ export function createStore({
   /* The link wins over what was last used here: a shared pattern has to open as
      the pattern that was shared. */
   function restore() {
-    set(installContext());
+    set({ install: installGuide(readInstallEnv(), "Metronome") });
 
     const saved = prefs.read();
     if (typeof saved.volume === "number") set({ volume: saved.volume });

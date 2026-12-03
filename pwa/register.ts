@@ -5,10 +5,26 @@
    arriving. `pwa/updates.js` is the module-side read of what it finds. */
 (function () {
   /* The app reads this and re-renders on the 'swinfo' event. */
-  const info = (window.__swInfo = window.__swInfo || {
-    version: null,
-    update: false,
-  });
+  const info = (window.__swInfo ??= { version: null, update: false });
+
+  /* Worker messages are untyped data. Read them through these two guards. */
+  const typeOf = (data: unknown): unknown =>
+    typeof data === "object" && data !== null && "type" in data
+      ? data.type
+      : undefined;
+  const versionOf = (
+    data: unknown,
+  ): { version: string; build: string } | null =>
+    typeof data === "object" &&
+    data !== null &&
+    "type" in data &&
+    data.type === "version" &&
+    "version" in data &&
+    typeof data.version === "string" &&
+    "build" in data &&
+    typeof data.build === "string"
+      ? { version: data.version, build: data.build }
+      : null;
 
   const set = (patch: Partial<SwInfo>) => {
     Object.assign(info, patch);
@@ -38,9 +54,8 @@
     if (!sw.controller) return;
     const channel = new MessageChannel();
     channel.port1.onmessage = (e) => {
-      if (e.data && e.data.type === "version") {
-        set({ version: e.data.version, build: e.data.build });
-      }
+      const v = versionOf(e.data);
+      if (v) set(v);
     };
     sw.controller.postMessage({ type: "version" }, [channel.port2]);
   }
@@ -49,12 +64,12 @@
      fires controllerchange with nothing new anywhere. Only a change of script
      URL under an existing controller is a genuine update. */
   let hadController = !!sw.controller;
-  let priorURL = sw.controller && sw.controller.scriptURL;
+  let priorURL = sw.controller?.scriptURL;
 
   sw.addEventListener("controllerchange", () => {
     if (!hadController) {
       hadController = true;
-      priorURL = sw.controller && sw.controller.scriptURL;
+      priorURL = sw.controller?.scriptURL;
       askVersion();
       return;
     }
@@ -68,31 +83,33 @@
   /* The worker refetches the shell behind every launch and says so only when
      the bytes actually differ, so a deploy that changes nothing stays quiet. */
   sw.addEventListener("message", (e) => {
-    if (!e.data) return;
-    if (e.data.type === "content-updated") offerUpdate();
-    if (e.data.type === "version") {
-      set({ version: e.data.version, build: e.data.build });
-    }
+    if (typeOf(e.data) === "content-updated") offerUpdate();
+    const v = versionOf(e.data);
+    if (v) set(v);
   });
 
   /* addEventListener alone leaves this queue shut — only assigning onmessage
      or calling startMessages() opens it — so a content-updated posted while the
      page was still parsing would be queued and never delivered. The version
      readout is unaffected: a MessageChannel port has no such gate. */
-  if (sw.startMessages) sw.startMessages();
+  /* Typed as always present, but older WebKit lacks it. */
+  (sw as Partial<ServiceWorkerContainer>).startMessages?.();
 
   sw.register("sw.js", { scope: "./" })
     .then((registration) => {
       askVersion();
       const check = () => {
-        if (document.visibilityState === "visible") registration.update();
+        /* A failed check (offline) is not an error worth reporting. */
+        if (document.visibilityState === "visible") {
+          registration.update().catch(() => undefined);
+        }
       };
       addEventListener("visibilitychange", check);
       /* Registering is itself a check, so a reload always asks. This is for an
          installed app, which can sit open for days without one. */
       setInterval(check, 5 * 60 * 1000);
     })
-    .catch((err) => {
+    .catch((err: unknown) => {
       console.error("service worker registration failed:", err);
     });
 

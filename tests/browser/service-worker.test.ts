@@ -30,15 +30,14 @@ describe("service worker", () => {
      of its own, so trimming to the last "metronome/" would eat it. */
   const cacheKeys = (page: TestPage) =>
     page.evaluate(
-      async (name, base) => {
+      async ([name, base]) => {
         const names = await caches.keys();
         if (!names.includes(name)) return null;
         const cache = await caches.open(name);
         const keys = await cache.keys();
         return keys.map((r) => new URL(r.url).pathname.slice(base.length));
       },
-      CACHE,
-      new URL(h.server.url).pathname,
+      [CACHE, new URL(h.server.url).pathname] as const,
     );
 
   it("precaches every shipped file under a build-keyed name", async () => {
@@ -113,6 +112,7 @@ describe("service worker", () => {
     /* `active` is set as activation starts; the deletes finish inside it. */
     await page.waitForFunction(
       async () => !(await caches.keys()).includes("metronome-stale"),
+      undefined,
       { timeout: 10000 },
     );
     const keys = await page.evaluate(() => caches.keys());
@@ -137,9 +137,11 @@ describe("service worker", () => {
     try {
       const page = await h.page();
       assert.ok(await load(page), "the worker activated");
-      await page.waitForFunction(() => !!navigator.serviceWorker.controller, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(
+        () => !!navigator.serviceWorker.controller,
+        undefined,
+        { timeout: 10000 },
+      );
 
       const fromWorker = new Map<string, boolean>();
       page.on("response", (r) => {
@@ -153,8 +155,8 @@ describe("service worker", () => {
       await page.waitForFunction(
         async (name) =>
           !!(await (await caches.open(name)).match("extra/data.bin")),
-        { timeout: 10000 },
         CACHE,
+        { timeout: 10000 },
       );
       const packCached = await page.evaluate(
         async (name) =>
@@ -178,14 +180,14 @@ describe("service worker", () => {
     const page = await h.page();
     assert.ok(await load(page));
 
-    await page.setOfflineMode(true);
+    await page.context().setOffline(true);
     h.server.state.offline = true;
     try {
       await page.reload({ waitUntil: "domcontentloaded" });
       assert.match(await page.evaluate(() => document.body.innerText), /Start/);
     } finally {
       h.server.state.offline = false;
-      await page.setOfflineMode(false);
+      await page.context().setOffline(false);
     }
     await page.close();
   });
@@ -205,9 +207,8 @@ describe("service worker", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForFunction(
         () => window.__swInfo && window.__swInfo.update === true,
-        {
-          timeout: 10000,
-        },
+        undefined,
+        { timeout: 10000 },
       );
     } finally {
       h.server.state.files.delete("index.html");

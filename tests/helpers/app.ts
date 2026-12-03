@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "puppeteer";
+import type { BrowserContextOptions, Page } from "@playwright/test";
 import { launch } from "./browser.js";
 import { startServer } from "../../tools/serve.js";
 
@@ -26,21 +26,24 @@ export async function harness(options: Parameters<typeof startServer>[0] = {}) {
   return {
     server,
     browser,
-    async page(): Promise<TestPage> {
-      const context = await browser.createBrowserContext();
-      /* The `errors` array below is not part of puppeteer's Page; naming it
+    /* A fresh context per page, so a worker or a cache from one scenario
+       cannot answer the next. Playwright fixes the viewport and pixel ratio
+       per context, so a test that needs a device passes them here. */
+    async page(options: BrowserContextOptions = {}): Promise<TestPage> {
+      const context = await browser.newContext({
+        /* Pinned so 'system' resolves the same way whatever the host machine's
+           appearance is set to; otherwise the theme tests only pass in Light. */
+        colorScheme: "light",
+        ...options,
+      });
+      /* The `errors` array below is not part of Playwright's Page; naming it
          here is what lets a .ts spec read it. */
       const page = (await context.newPage()) as TestPage;
-      /* Pinned so 'system' resolves the same way whatever the host machine's
-         appearance is set to; otherwise the theme tests only pass in Light. */
-      await page.emulateMediaFeatures([
-        { name: "prefers-color-scheme", value: "light" },
-      ]);
       /* Pinned to a silent sink for the same reason: a Chrome with no reachable
          audio device stalls the context clock after one render quantum, and the
          transport reports nothing but that clock, so every timing assertion
          would read zero on such a machine and pass. */
-      await page.evaluateOnNewDocument(() => {
+      await page.addInitScript(() => {
         const Base = window.AudioContext;
         type SilentSink = { setSinkId?(sink: { type: "none" }): Promise<void> };
         window.AudioContext = class extends Base {
@@ -53,9 +56,7 @@ export async function harness(options: Parameters<typeof startServer>[0] = {}) {
         };
       });
       page.errors = [];
-      page.on("pageerror", (e) =>
-        page.errors.push(e instanceof Error ? e.message : String(e)),
-      );
+      page.on("pageerror", (e) => page.errors.push(e.message));
       return page;
     },
     async close() {

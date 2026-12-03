@@ -11,8 +11,10 @@ describe("app", () => {
 
   before(async () => {
     h = await harness();
-    page = await h.page();
-    await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });
+    page = await h.page({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+    });
   });
   after(() => h.close());
 
@@ -41,21 +43,20 @@ describe("app", () => {
   };
   const drag = async (label: string, value: number) => {
     await page.evaluate(
-      (l, v) => {
+      ([l, v]) => {
         const input = document.querySelector<HTMLInputElement>(
           `input[aria-label="${l}"]`,
         )!;
         input.value = String(v);
         input.dispatchEvent(new Event("input", { bubbles: true }));
       },
-      label,
-      value,
+      [label, value] as const,
     );
     await settle(page, 3);
   };
   /* Press, wait, release — the three hold tests were each doing this by hand. */
   const holdFor = async (selector: string, ms: number) => {
-    const box = (await (await page.$(selector))!.boundingBox())!;
+    const box = (await page.locator(selector).boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await new Promise((r) => setTimeout(r, ms));
@@ -234,6 +235,7 @@ describe("app", () => {
     assert.equal(await text(".start"), "Stop");
     await page.waitForFunction(
       () => document.querySelector(".cell__dot[data-live]") !== null,
+      undefined,
       { timeout: 5000 },
     );
     /* The count has to move, not merely appear: "0:00 · 0 bars" is exactly what
@@ -242,6 +244,7 @@ describe("app", () => {
     await page.waitForFunction(
       () =>
         /[1-9]\d* bars/.test(document.querySelector(".counters")!.textContent!),
+      undefined,
       { timeout: 5000 },
     );
     await pressText("Stop");

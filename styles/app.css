@@ -5,6 +5,16 @@
    between the transport and the settings panel. Past 820px there is room for
    both at once, so the panel moves alongside. */
 
+:root {
+  /* The only reading of env(safe-area-inset-*) in the app (the template's
+     guard enforces it). On :root, so a test can stand in for a device by
+     setting these four properties. */
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --inset-left: env(safe-area-inset-left, 0px);
+  --inset-right: env(safe-area-inset-right, 0px);
+}
+
 .shell {
   /* The insets are the whole reason for the top and bottom pads: in a tab the
      browser's own chrome already holds the content clear, and a fixed reserve
@@ -13,8 +23,6 @@
      Read into properties of their own so a test can stand in for a device.
      They are zero in every browser a test can open and tens of pixels in an
      installed window, and it is the second case the layout gets wrong. */
-  --inset-top: env(safe-area-inset-top);
-  --inset-bottom: env(safe-area-inset-bottom);
   --shell-top: max(var(--inset-top), var(--space-4));
   --shell-bottom: max(var(--inset-bottom), var(--space-3));
   --chevron-size: 44px;
@@ -72,7 +80,10 @@
    transport — the cells shrink inside the box instead. */
 .grid {
   flex: 1 1 0;
-  min-height: 36px;
+  /* Three rows of the smallest readable cell (24px) and their two 8px gaps.
+     Below this, a short screen (the iPhone Duo's outer screen in a Safari
+     tab) shrank 12 beats to 17px. */
+  min-height: 88px;
   max-height: 136px;
   width: 100%;
   display: flex;
@@ -395,8 +406,18 @@
 }
 
 .slider {
+  /* Block, so the negative margins centre it on its 24px row; inline, it sits
+     on the text baseline and drifts off the swing guides drawn behind it. */
+  display: block;
   width: 100%;
-  height: 24px;
+  /* A 44px touch target (the template's minimum) that still takes 24px of
+     layout: the extra 20px overlaps the gaps above and below. */
+  height: 44px;
+}
+
+/* Outranks base.css's input[type="range"] { margin: 0 }. */
+input[type="range"].slider {
+  margin: -10px 0;
 }
 
 .pill-track {
@@ -451,6 +472,9 @@
 }
 
 .swing-slider {
+  /* flow-root keeps the slider's negative margins inside this box. Without
+     it they collapse through, and the slider sits 10px below its guides. */
+  display: flow-root;
   position: relative;
   height: 24px;
 }
@@ -497,27 +521,80 @@
 /* ── install hint, actions, version ────────────────────────────────────── */
 
 .install {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   background: var(--color-accent-2-200);
   border-radius: var(--radius-lg);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
 }
 
 .install span {
-  flex: 1;
   font-size: 14px;
   line-height: 1.5;
 }
 
 .install button {
-  width: 32px;
-  height: 32px;
+  min-height: 44px;
+  min-width: 44px;
   border-radius: 999px;
-  flex: none;
   font-size: 16px;
   color: var(--color-accent-2-800);
+}
+
+/* Text and the dismiss cross on one row, the install button below. */
+.install-dismiss {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.install-open {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0 var(--space-4);
+  border: 1px solid currentColor;
+}
+
+.install-dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100vw - 2 * var(--space-4)));
+  max-height: calc(
+    100dvh - var(--inset-top) - var(--inset-bottom) - 2 * var(--space-4)
+  );
+  overflow: auto;
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.install-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.install-dialog h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 18px;
+}
+
+.install-dialog ol {
+  margin: 0 0 var(--space-4);
+  padding-left: 1.25rem;
+  line-height: 1.5;
+}
+
+.install-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.install-actions button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid currentColor;
+  border-radius: 999px;
 }
 
 .actions {
@@ -665,7 +742,7 @@
 
   .tap {
     width: 190px;
-    height: 42px;
+    height: 44px;
     font-size: 17px;
   }
 
@@ -679,5 +756,47 @@
     width: 112px;
     height: 112px;
     font-size: 25px;
+  }
+}
+
+/* Below this (an iPhone Duo's outer screen in a Safari tab) the controls hand
+   back more again, so the grid keeps its three-row floor and the chevron stays
+   clear of the transport. Every control keeps a 44px touch target. */
+@media (max-height: 539px) {
+  .main {
+    gap: var(--space-2);
+  }
+
+  .tempo {
+    gap: var(--space-1);
+  }
+
+  .tempo__marking {
+    font-size: 17px;
+  }
+
+  .tempo__input {
+    font-size: 44px;
+  }
+
+  .round--lg {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .tap {
+    height: 44px;
+  }
+
+  .count-in {
+    width: 64px;
+    height: 64px;
+  }
+
+  .start {
+    width: 88px;
+    height: 88px;
+    font-size: 22px;
   }
 }

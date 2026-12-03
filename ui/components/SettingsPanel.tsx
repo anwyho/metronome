@@ -15,8 +15,7 @@ export function SettingsPanel({
   state: State;
   actions: Actions;
 }) {
-  const showInstall =
-    state.touch && !state.standalone && !state.installDismissed;
+  const install = state.installDismissed ? null : state.install;
 
   return (
     <div class="panel">
@@ -27,7 +26,9 @@ export function SettingsPanel({
         onChange={actions.setSwing}
       />
       <VolumeControl volume={state.volume} onChange={actions.setVolume} />
-      {showInstall ? <InstallHint onDismiss={actions.dismissInstall} /> : null}
+      {install ? (
+        <InstallHint guide={install} onDismiss={actions.dismissInstall} />
+      ) : null}
       <div class="actions">
         <ShareButton copied={state.copied} onShare={actions.share} />
         <ThemeToggle />

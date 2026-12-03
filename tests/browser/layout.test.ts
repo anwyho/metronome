@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
+import { DEVICES as MATRIX, MODES } from "../e2e/devices.js";
 import { harness, rectOf, rectOfText, settle } from "../helpers/app.js";
 
 type Harness = Awaited<ReturnType<typeof harness>>;
@@ -10,32 +11,26 @@ type TestPage = Awaited<ReturnType<Harness["page"]>>;
 const HEIGHTS = [553, 629, 667, 745, 812];
 const WIDTH = 390;
 
-/* The shapes this ships to, smallest first — the 13 mini is the tightest screen
-   still in service and the Pro Max the roomiest. The insets are the part no
-   browser here can produce: zero in a tab, tens of pixels in an installed
-   window, and it was the installed one that came out wrong — the panel showed
-   under the first page and the chevron sat on the transport. The heights are
-   the visible viewport, so the Safari rows are the device short its toolbars. */
-const DEVICES = [
-  { name: "13 mini, Safari", width: 375, height: 629, top: 0, bottom: 0 },
-  { name: "13 mini, installed", width: 375, height: 812, top: 50, bottom: 34 },
-  { name: "iPhone 17, Safari", width: 402, height: 696, top: 0, bottom: 0 },
-  {
-    name: "iPhone 17, installed",
-    width: 402,
-    height: 874,
-    top: 62,
-    bottom: 34,
-  },
-  { name: "17 Pro Max, Safari", width: 440, height: 778, top: 0, bottom: 0 },
-  {
-    name: "17 Pro Max, installed",
-    width: 440,
-    height: 956,
-    top: 62,
-    bottom: 34,
-  },
-];
+/* The shapes this ships to come from the template's device matrix
+   (tests/e2e/devices.ts), so this suite and the template's e2e specs test the
+   same phones. Narrow layouts only: past 820px the panel moves alongside the
+   transport, and these assertions are about the stacked pages. The insets are
+   the part no browser here can produce: zero in a tab, tens of pixels in an
+   installed window, and it was the installed one that came out wrong — the
+   panel showed under the first page and the chevron sat on the transport. */
+const DEVICES = MATRIX.flatMap((profile) =>
+  MODES.map((mode) => {
+    const v = profile.modes[mode];
+    return {
+      name: `${profile.name}, ${mode}`,
+      width: v.width,
+      height: v.height,
+      scale: profile.scale,
+      top: v.insetTop,
+      bottom: v.insetBottom,
+    };
+  }),
+).filter((d) => d.width < 820);
 
 const pattern = (n: number) => "X" + "o".repeat(n - 1);
 
@@ -47,8 +42,10 @@ describe("layout", () => {
   after(() => h.close());
 
   async function open(height = 874, hash = "") {
-    const page = await h.page();
-    await page.setViewport({ width: WIDTH, height, deviceScaleFactor: 2 });
+    const page = await h.page({
+      viewport: { width: WIDTH, height },
+      deviceScaleFactor: 2,
+    });
     await page.goto(h.server.url + hash, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => /beats/.test(document.body.innerText));
     await settle(page);
@@ -61,7 +58,6 @@ describe("layout", () => {
     }, pattern(n));
     await page.waitForFunction(
       (n) => document.body.innerText.includes(n + " beats"),
-      {},
       n,
     );
     await settle(page);
@@ -69,22 +65,19 @@ describe("layout", () => {
 
   for (const device of DEVICES) {
     it(`clears the safe areas on a ${device.name}`, async () => {
-      const page = await h.page();
-      await page.setViewport({
-        width: device.width,
-        height: device.height,
-        deviceScaleFactor: 3,
+      const page = await h.page({
+        viewport: { width: device.width, height: device.height },
+        deviceScaleFactor: device.scale,
       });
       await page.goto(h.server.url, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => /beats/.test(document.body.innerText));
       await page.evaluate(
-        (top, bottom) => {
-          const shell = document.querySelector<HTMLElement>(".shell")!;
-          shell.style.setProperty("--inset-top", top + "px");
-          shell.style.setProperty("--inset-bottom", bottom + "px");
+        ([top, bottom]) => {
+          const root = document.documentElement.style;
+          root.setProperty("--inset-top", top + "px");
+          root.setProperty("--inset-bottom", bottom + "px");
         },
-        device.top,
-        device.bottom,
+        [device.top, device.bottom] as const,
       );
       await settle(page);
 
@@ -220,8 +213,10 @@ describe("layout", () => {
   });
 
   it("puts the panel beside the transport once there is room", async () => {
-    const page = await h.page();
-    await page.setViewport({ width: 1100, height: 800, deviceScaleFactor: 2 });
+    const page = await h.page({
+      viewport: { width: 1100, height: 800 },
+      deviceScaleFactor: 2,
+    });
     await page.goto(h.server.url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => /beats/.test(document.body.innerText));
     await settle(page, 4);

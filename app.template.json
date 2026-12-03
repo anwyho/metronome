@@ -1,0 +1,23 @@
+{
+  "name": "Metronome",
+  "insetsCss": "styles/app.css",
+  "serve": "npm run build && node dist/tools/serve.js {port}",
+  "path": "/metronome/",
+  "ready": ".shell",
+  "screens": [{ "name": "home", "path": "./" }],
+  "uiPaths": [
+    "ui/",
+    "styles/",
+    "pwa/",
+    "metronome/",
+    "index.html",
+    "manifest.webmanifest",
+    "_headers",
+    "sw.ts",
+    "tools/",
+    "tests/e2e/",
+    "playwright.config.ts",
+    "app.template.json"
+  ],
+  "touchTargetExempt": {}
+}

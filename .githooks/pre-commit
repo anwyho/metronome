@@ -1,0 +1,51 @@
+#!/bin/sh
+# Template file (see TEMPLATE.md). The commit gate.
+#
+# It works like a linter: each step prints one line when it passes, and when
+# it fails it prints the error and what to do about it, then stops. Nothing
+# here asks a person for anything. `npm install` turns it on (the "prepare"
+# script); CI runs the same checks, so skipping it only delays the failure.
+#
+# The checks read the working tree, not the index. Stage whole files.
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+# step NAME FIX COMMAND...
+step() {
+  name=$1 fix=$2
+  shift 2
+  printf '▶ %s ... ' "$name"
+  if "$@" >"$log" 2>&1; then
+    printf 'ok\n'
+  else
+    printf 'FAILED\n\n' >&2
+    tail -n 60 "$log" >&2
+    printf '\n✖ %s failed. %s\n' "$name" "$fix" >&2
+    exit 1
+  fi
+}
+
+step "format" "Run: npm run format" \
+  sh -c 'echo "$1" | xargs npx prettier --check --ignore-unknown' _ "$staged"
+step "guard + template drift" "Each line names the file, the rule, and the fix." \
+  npm run --silent guard
+if npm run | grep -q '^  lint$'; then
+  step "lint" "Fix the code. If a rule is wrong for this repo, change the rule and add a Guardrail-Change: trailer." \
+    npm run --silent lint
+fi
+step "types" "Fix the types. Do not loosen them." \
+  npm run --silent check
+step "fast tests + coverage" "Fix the code or the test. A skipped test fails the guard." \
+  npm run --silent test:fast
+
+# Anything that can move a pixel runs the device matrix (app.template.json "uiPaths").
+if node tools/app-config.ts touches-ui $staged; then
+  step "device matrix e2e" "The message names the device profile. See docs/device-test.md." \
+    npx playwright test --reporter=line
+fi
+
+printf '✔ commit gate passed\n'

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Template file (see TEMPLATE.md). Notices for changes that deserve a reason:
+# guardrail files (Guardrail-Change:) and new dependencies (Dependency-Added:).
+# The message says exactly what trailer to add.
+exec node tools/guard.ts --commit-msg "$1"

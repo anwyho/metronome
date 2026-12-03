@@ -1,37 +1,14 @@
-/* Full Chrome, not chrome-headless-shell: the shell binary has no service
-   worker implementation, and half of what is worth testing here is the worker.
-   `npx puppeteer browsers install chrome` provides one; CHROME_PATH, or a
-   Chrome already on the machine, stands in when it is missing. */
+/* Chromium through Playwright, for the app, layout and service-worker suites.
+   Chromium because the worker suite needs a full service-worker
+   implementation. The template's e2e specs (tests/e2e) run the same app on
+   WebKit too. `npx playwright install chromium webkit` provides both. */
 
-import { existsSync } from "node:fs";
-import puppeteer from "puppeteer";
-import type { LaunchOptions } from "puppeteer";
-
-const SYSTEM = [
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-];
-
-function chrome() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  try {
-    const bundled = puppeteer.executablePath();
-    if (existsSync(bundled)) return bundled;
-  } catch {}
-  const found = SYSTEM.find((p) => existsSync(p));
-  if (found) return found;
-  throw new Error(
-    "No Chrome found. Run `npx puppeteer browsers install chrome`, or set CHROME_PATH.",
-  );
-}
+import { chromium, type LaunchOptions } from "@playwright/test";
 
 export function launch(options: LaunchOptions = {}) {
-  return puppeteer.launch({
+  return chromium.launch({
     headless: true,
-    executablePath: chrome(),
-    args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
+    args: ["--autoplay-policy=no-user-gesture-required"],
     ...options,
   });
 }

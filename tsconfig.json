@@ -20,6 +20,8 @@
     "pwa/theme-boot.ts",
     "sw.ts",
     "types/worker.d.ts",
+    "tests/e2e",
+    "tests/template",
     "dist"
   ]
 }

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Template file (see TEMPLATE.md). The push gate: everything CI runs,
+# including the coverage gates and the full device matrix.
+set -eu
+npm run --silent verify

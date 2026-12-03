@@ -33,7 +33,7 @@ describe("vendored modules", () => {
   it("renders through preact with no import map", async () => {
     const page = await h.page();
     await page.goto(h.server.url + "probe.html", {
-      waitUntil: "networkidle0",
+      waitUntil: "networkidle",
     });
     assert.deepEqual(page.errors, []);
     assert.equal(

@@ -1,0 +1,27 @@
+{
+  "files": [
+    "TEMPLATE.md",
+    "CLAUDE.md",
+    ".claude/settings.json",
+    ".githooks/pre-commit",
+    ".githooks/commit-msg",
+    ".githooks/pre-push",
+    "tools/app-config.ts",
+    "tools/guard.ts",
+    "tools/agent-hook.ts",
+    "tools/template.ts",
+    "tsconfig.template.json",
+    "playwright.config.ts",
+    "tests/e2e/devices.ts",
+    "tests/e2e/fixtures.ts",
+    "tests/e2e/layout.spec.ts",
+    "tests/template/guard.test.ts",
+    "tests/template/agent-hook.test.ts",
+    "tests/template/device-matrix.test.ts",
+    "tests/template/template.test.ts",
+    "docs/device-test.md",
+    "pwa/register.ts",
+    "pwa/sw-runtime.ts",
+    "types/worker.d.ts"
+  ]
+}

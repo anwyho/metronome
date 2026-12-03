@@ -16,17 +16,14 @@ clicks are synthesised in the audio thread from a sample-accurate tick
 schedule, so the tempo does not drift when the main thread is busy. There are
 no audio files to load.
 
-## Reusing the shell
+## Using this as a template
 
-Copy `pwa/`, `sw.ts`, `tools/build.mjs`, `tools/inline.mjs`,
-`tools/copy-static.mjs`, `tools/check-scripts.mjs`, the tsconfigs (including
-`tsconfig.tools.json`), `types/worker.d.ts` and the shell-owned globals in
-`types/globals.d.ts`, a `_headers` file carrying an `@CSP@` placeholder, and
-the head of `index.html` into another project. **[`pwa/README.md`](pwa/README.md)**
-is the guide: what each file does, how they are wired up, and what each
-guarantee costs. **[`pwa/AGENTS.md`](pwa/AGENTS.md)** has the exact copy list
-plus the constraint list — the handful of things that look like details and
-are not, each with a failure mode that is silent.
+This repo is a template for offline-first PWAs. **[`TEMPLATE.md`](TEMPLATE.md)**
+says what the template is (the offline shell, the guardrail tooling, the
+device-matrix tests), how an app adopts it, and how it stays in step:
+`template.json` lists the template files, and an app's `template.lock.json`
+proves its copies still match. **[`pwa/README.md`](pwa/README.md)** explains
+the offline shell itself.
 
 ## Run it
 
@@ -74,16 +71,17 @@ The UI is TSX, compiled with the classic JSX runtime (`jsxFactory: "h"`);
 [htm](https://github.com/developit/htm) tagged templates are gone.
 
 ```sh
-npm test             # 42 unit tests under node:test, 28 browser tests under Puppeteer
+npm run verify       # everything CI runs (the pre-push hook runs it too)
+npm test             # unit and template tests under node:test, browser and e2e under Playwright
 npm run format       # Prettier
 npm run vendor       # re-copy Preact out of node_modules into vendor/
 npm run site         # assemble _site/ the way the deploy does
 ```
 
-The browser tests need a full Chrome — `chrome-headless-shell` has no service
-worker implementation, and half of what they cover is the worker. `npx
-puppeteer browsers install chrome` provides one; `CHROME_PATH` points at
-another.
+The browser tests need Playwright's browsers: `npx playwright install
+chromium webkit`. The app's suites run on Chromium, which has the full
+service-worker implementation they test; the template's e2e specs also run
+on WebKit, Safari's engine, across the device matrix.
 
 ## After changing any shipped file
 
@@ -111,7 +109,7 @@ styles/             tokens.css (Organic) + base.css + app.css
 vendor/             Preact 10 + hooks, as ES modules; hand-written .d.ts beside each
 types/              ambient types: the JSX namespace, globals, the worker and worklet scopes
 fonts/ icons/       Caprasimo + Figtree (latin subset); the .svg are the .png sources
-tests/              node:test units, Puppeteer for the rest
+tests/              node:test units, Playwright for the rest
 tools/              build.mjs, inline.mjs, copy-static.mjs, check-scripts.mjs,
                     vendor.mjs, serve.ts, build-site.sh
 tsconfig*.json      the three build programs, plus tools/*.mjs's checkJs-only pass

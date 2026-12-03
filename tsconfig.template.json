@@ -1,0 +1,20 @@
+{
+  /* Template file (see TEMPLATE.md). Type-checks the template's tools and
+     tests. They run directly under Node type stripping (no emit), and the
+     e2e specs pass callbacks into the page, so this program has both the
+     Node and DOM libs. */
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": [
+    "tools/*.ts",
+    "tests/template/**/*.ts",
+    "tests/e2e/**/*.ts",
+    "playwright.config.ts"
+  ]
+}

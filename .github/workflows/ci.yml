@@ -21,15 +21,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # puppeteer's postinstall downloads full Chrome AND chrome-headless-shell
-      # by default; this job needs neither.
       - run: npm ci
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "true"
       - run: npm run format:check
+      - run: npm run guard
       - run: npm run check
-      - run: npm run build
-      - run: npm run test:unit
+      - run: npm run test:fast
 
   browser:
     runs-on: ubuntu-latest
@@ -39,16 +35,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # Skip postinstall's default download of both browsers, then fetch only
-      # the one this job needs: full Chrome, not chrome-headless-shell, which
-      # has no service worker implementation and the worker is half of what
-      # these specs cover.
       - run: npm ci
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "true"
-      - run: npx puppeteer browsers install chrome
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run build
       - run: npm run test:browser
+      # The device matrix (tests/e2e/devices.ts): every spec on every profile.
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 7
 
   site:
     runs-on: ubuntu-latest
@@ -59,6 +57,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-        env:
-          PUPPETEER_SKIP_DOWNLOAD: "true"
       - run: bash tools/build-site.sh

@@ -10,7 +10,7 @@
 
      importScripts("pwa/sw-runtime.js");
      offlineWorker({ version: VERSION, build: BUILD, precache: PRECACHE,
-                     cachePrefix: "metronome-" });
+                     cachePrefix: "yourapp-" });
 
    `shell` is the URL the precache stores the document under, and it must be
    the directory form, './', not 'index.html'. An origin that redirects
@@ -71,7 +71,8 @@
       const entries = await Promise.all(
         precache.map(async (url) => {
           const res = await fetch(new Request(url, { cache: "reload" }));
-          if (!res.ok) throw new Error("precache " + url + " -> " + res.status);
+          if (!res.ok)
+            throw new Error(`precache ${url} -> ${String(res.status)}`);
           return [url, unredirected(res)] as const;
         }),
       );
@@ -88,8 +89,8 @@
     });
 
     /* Only this worker's own old caches are deleted. The origin may host other
-       apps, and the page may keep caches of its own, so a cache without this
-       prefix is never ours to remove. The prefix must therefore not be a
+       apps, and the page may keep caches of its own (a model pack), so a cache
+       without this prefix is never ours to remove. The prefix must not be a
        prefix of any other cache name the origin uses. */
     scope.addEventListener("activate", (event) => {
       event.waitUntil(
@@ -111,7 +112,7 @@
      anything. clients.get() on the reserved id stays empty until the new
      document is there to hear it. */
     async function clientFor(id: string): Promise<readonly Client[]> {
-      for (let i = 0; id && i < 30; i++) {
+      for (let i = 0; id !== "" && i < 30; i++) {
         const client = await scope.clients.get(id);
         if (client) return [client];
         await new Promise((r) => setTimeout(r, 100));
@@ -142,10 +143,19 @@
     /* The page asks on load so it can show which build it is running, and again
      after a check. */
     scope.addEventListener("message", (event) => {
-      if (!event.data || event.data.type !== "version") return;
+      const data: unknown = event.data;
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("type" in data) ||
+        data.type !== "version"
+      ) {
+        return;
+      }
       const reply = { type: "version", version, build };
-      if (event.ports && event.ports[0]) event.ports[0].postMessage(reply);
-      else if (event.source) event.source.postMessage(reply);
+      const port = event.ports[0];
+      if (port) port.postMessage(reply);
+      else event.source?.postMessage(reply);
     });
 
     scope.addEventListener("fetch", (event) => {
@@ -171,7 +181,7 @@
                silently stops refreshing. */
               event.waitUntil(
                 refreshShell(hit.clone(), event.resultingClientId).catch(
-                  () => {},
+                  () => undefined,
                 ),
               );
               /* Clone first: unredirected() reads the body to rebuild it. */
@@ -196,7 +206,7 @@
           const hit = await cache.match(req, { ignoreSearch: true });
           if (hit) return hit;
           const res = await fetch(req);
-          if (res.ok && res.type === "basic") cache.put(req, res.clone());
+          if (res.ok && res.type === "basic") void cache.put(req, res.clone());
           return res;
         })(),
       );
