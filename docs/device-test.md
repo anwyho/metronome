@@ -57,14 +57,12 @@ Run each check on every physical device you have: Mac, 13 mini, 18 Pro, and Duo 
 
 ### In a browser tab
 
-- [ ] The **Install app** button shows. Its steps match what the device actually shows.
 - [ ] Nothing scrolls sideways. Nothing hides under the toolbars.
 - [ ] Dark mode (Settings → Display) re-themes without a reload.
 
 ### Installed
 
-- [ ] Install by following the app's own **Install app** steps, not from memory.
-- [ ] The **Install app** button is gone.
+- [ ] Install the app. If it has its own install steps, follow those, and check they match the device.
 - [ ] Nothing sits under the Dynamic Island, the notch, or the home indicator.
 - [ ] Airplane mode, then a cold launch from the Home Screen: the app opens.
 - [ ] Rotate (inner Duo screen and Mac window: resize). Layout holds.

@@ -42,7 +42,7 @@ describe("drift", () => {
     assert.equal(bad.length, 1);
     assert.equal(bad[0]?.state, "drifted");
     assert.match(
-      bad[0]?.message ?? "",
+      bad[0].message,
       /a\.ts differs[\s\S]*template repo[\s\S]*deviations/,
     );
   });

@@ -46,7 +46,7 @@ describe("noSuppressions", () => {
       const v = run(noSuppressions, "src/a.ts", `const a = 1;\n${comment}\n`);
       assert.equal(v.length, 1);
       assert.equal(v[0]?.line, 2);
-      assert.match(v[0]?.message ?? "", /\./, "the message says what to do");
+      assert.match(v[0].message, /\./, "the message says what to do");
     });
   }
   it("allows a described @ts-expect-error", () => {
@@ -209,7 +209,9 @@ describe("packageContract", () => {
     );
   });
   it("names each missing script", () => {
-    const { verify: _v, ...rest } = scripts;
+    const rest = Object.fromEntries(
+      Object.entries(scripts).filter(([name]) => name !== "verify"),
+    );
     const v = run(packageContract, "package.json", pkg({}, rest));
     assert.equal(v.length, 1);
     assert.match(v[0]?.message ?? "", /"verify"/);
@@ -347,8 +349,8 @@ describe("check", () => {
     const v = check([f("src/a.ts", j("\n// @ts", "-ignore"))], config);
     assert.equal(v.length, 1);
     assert.equal(v[0]?.path, "src/a.ts");
-    assert.equal(v[0]?.line, 2);
-    assert.equal(v[0]?.rule, "no-suppressions");
+    assert.equal(v[0].line, 2);
+    assert.equal(v[0].rule, "no-suppressions");
   });
 });
 

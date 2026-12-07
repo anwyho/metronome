@@ -66,7 +66,7 @@ export function parseManifest(raw: unknown): Manifest {
 export function parseLock(raw: unknown): Lock {
   const o = (raw ?? {}) as Record<string, unknown>;
   const record = (k: string) => {
-    const v = o[k] ?? {};
+    const v: unknown = o[k] ?? {};
     if (
       typeof v !== "object" ||
       v === null ||
@@ -200,8 +200,8 @@ function sync(templateDir: string): void {
     deviations,
   };
   writeFileSync("template.lock.json", `${JSON.stringify(lock, null, 2)}\n`);
-  console.log(
-    `Synced ${String(manifest.files.length)} files from ${lock.source}@${lock.commit.slice(0, 7)}. Kept ${String(Object.keys(deviations).length)} deviation(s).`,
+  process.stdout.write(
+    `Synced ${String(manifest.files.length)} files from ${lock.source}@${lock.commit.slice(0, 7)}. Kept ${String(Object.keys(deviations).length)} deviation(s).\n`,
   );
 }
 
@@ -231,7 +231,7 @@ if (import.meta.main) {
       const findings = drift(lock, hashes(Object.keys(lock.files)));
       if (command === "status") {
         for (const f of findings)
-          console.log(`${f.state.padEnd(16)} ${f.path}`);
+          process.stdout.write(`${f.state.padEnd(16)} ${f.path}\n`);
         process.exit(0);
       }
       const bad = failing(findings);

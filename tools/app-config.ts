@@ -52,7 +52,7 @@ const strings = (o: Record<string, unknown>, k: string): string[] => {
   if (!Array.isArray(v) || !v.every((x) => typeof x === "string")) {
     fail(k, "an array of strings");
   }
-  return v as string[];
+  return v;
 };
 
 export function parseAppConfig(raw: unknown): AppConfig {
@@ -76,7 +76,7 @@ export function parseAppConfig(raw: unknown): AppConfig {
     return { name: str(so, "name"), path: str(so, "path") };
   });
 
-  const exemptRaw = o.touchTargetExempt ?? {};
+  const exemptRaw: unknown = o.touchTargetExempt ?? {};
   if (
     typeof exemptRaw !== "object" ||
     exemptRaw === null ||
